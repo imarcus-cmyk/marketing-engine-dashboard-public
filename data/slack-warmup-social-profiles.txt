@@ -1,0 +1,5 @@
+Local Slack export intentionally omitted from the public repository.
+
+For local dashboard enrichment, place the transcript at:
+
+data/slack-warmup-social-profiles.local.txt

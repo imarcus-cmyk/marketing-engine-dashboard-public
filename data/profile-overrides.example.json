@@ -1,0 +1,5 @@
+{
+  "_comment": "Copy to profile-overrides.local.json (untracked) and fill in real values. Keyed by GoLogin profileId. `handle` overrides whatever the source data reports; `group` and `connectedAt` describe the Blotato connection.",
+  "0000000000000000000000aa": { "connectedAt": "June 1", "group": "Group 1", "handle": "example_handle" },
+  "0000000000000000000000bb": { "connectedAt": "June 5", "group": "Group 2" }
+}

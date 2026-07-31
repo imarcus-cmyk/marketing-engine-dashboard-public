@@ -1,0 +1,7 @@
+node_modules/
+.env
+.DS_Store
+npm-debug.log*
+data/dashboard-data.local.json
+data/slack-warmup-social-profiles.local.txt
+data/profile-overrides.local.json
