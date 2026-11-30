@@ -14,6 +14,15 @@ if [ -z "${DASHBOARD_USERNAME:-}" ] || [ -z "${DASHBOARD_PASSWORD:-}" ]; then
   echo "   Set both to require a username+password to view the dashboard." >&2
 fi
 
+# The credentials are interpolated into a command that runs through a REMOTE shell,
+# so they get parsed twice. Wrapping them in plain single quotes was not enough: a
+# password containing ' ended the quoted string early, and the droplet silently
+# stored a mangled password while the browser kept asking for the real one. shq()
+# escapes any embedded quote so the remote shell sees the value byte for byte.
+shq() { printf "'%s'" "$(printf '%s' "${1:-}" | sed "s/'/'\\\\''/g")"; }
+REMOTE_DASHBOARD_USERNAME="$(shq "${DASHBOARD_USERNAME:-}")"
+REMOTE_DASHBOARD_PASSWORD="$(shq "${DASHBOARD_PASSWORD:-}")"
+
 echo ">> deploying dashboard to $HOST:$DASHBOARD_DEST"
 # node_modules is excluded on purpose: deps are installed on the droplet (Linux),
 # not copied from here (macOS).
@@ -33,6 +42,6 @@ echo ">> installing dashboard dependencies on the droplet"
 ssh "$HOST" "cd '$DASHBOARD_DEST' && npm install --omit=dev"
 
 echo ">> restarting the existing PM2 dashboard process"
-ssh "$HOST" "systemctl disable --now marketing-engine-dashboard.service 2>/dev/null || true; rm -f /etc/systemd/system/marketing-engine-dashboard.service; systemctl daemon-reload; cd '$DASHBOARD_DEST' && HOST=127.0.0.1 PORT=4173 MARKETING_ORCHESTRATOR_ROOT='$ORCHESTRATOR_DEST' MARKETING_ORCHESTRATOR_CONFIG='$ORCHESTRATOR_DEST/config/projects.droplet.json' DASHBOARD_USERNAME='${DASHBOARD_USERNAME:-}' DASHBOARD_PASSWORD='${DASHBOARD_PASSWORD:-}' pm2 restart marketing-engine-dashboard --update-env && pm2 save"
+ssh "$HOST" "systemctl disable --now marketing-engine-dashboard.service 2>/dev/null || true; rm -f /etc/systemd/system/marketing-engine-dashboard.service; systemctl daemon-reload; cd '$DASHBOARD_DEST' && HOST=127.0.0.1 PORT=4173 MARKETING_ORCHESTRATOR_ROOT='$ORCHESTRATOR_DEST' MARKETING_ORCHESTRATOR_CONFIG='$ORCHESTRATOR_DEST/config/projects.droplet.json' DASHBOARD_USERNAME=$REMOTE_DASHBOARD_USERNAME DASHBOARD_PASSWORD=$REMOTE_DASHBOARD_PASSWORD pm2 restart marketing-engine-dashboard --update-env && pm2 save"
 
 echo ">> deployed at http://${HOST#*@}/"
